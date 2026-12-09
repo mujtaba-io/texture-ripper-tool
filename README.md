@@ -1,0 +1,9 @@
+# Texture Ripper Tool
+
+Originally made for my own asset creation. Provides all the tools I needed to generate ready-made textures for my PS1-style models, including filters like color reeuction, and other filters to process normal image into a PS1-styled texture.
+
+Allows you to extrct textures, perspective correct them (including rounded/cylinderical perspectived). And produces an atlas.
+
+# Support
+
+If you liked it, consider supporting me on patreon.com/gameidea
