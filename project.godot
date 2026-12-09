@@ -11,14 +11,16 @@ config_version=5
 [application]
 
 config/name="Texture Ripper Tool"
+config/version="1.0"
 run/main_scene="uid://c5ngtyq4fyvnp"
 config/features=PackedStringArray("4.6", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="uid://b0eojarx2qodd"
 
 [display]
 
 window/size/viewport_width=1613
 window/size/viewport_height=907
+window/size/mode=2
 
 [physics]
 
