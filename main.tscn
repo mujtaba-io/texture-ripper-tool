@@ -1,8 +1,11 @@
-[gd_scene load_steps=2 format=3 uid="uid://btexrippermain"]
+[gd_scene format=3 uid="uid://c5ngtyq4fyvnp"]
 
-[ext_resource type="Script" path="res://main.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b8pumm8fpf6e6" path="res://main.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://54gwxhuahd2s" path="res://ui/atlas_viewport.gd" id="2_atlas"]
+[ext_resource type="Script" uid="uid://cs51btg3jsuxw" path="res://ui/source_viewport.gd" id="3_source"]
+[ext_resource type="Script" uid="uid://dy3cir08vwhjo" path="res://ui/filter_panel.gd" id="4_filters"]
 
-[node name="Main" type="Control"]
+[node name="Main" type="Control" unique_id=322890324]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,7 +14,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Bg" type="ColorRect" parent="."]
+[node name="Bg" type="ColorRect" parent="." unique_id=492796179]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,7 +23,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.16, 0.16, 0.18, 1)
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="VBox" type="VBoxContainer" parent="." unique_id=998299349]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,244 +32,272 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 2
 
-[node name="TopBar" type="HBoxContainer" parent="VBox"]
+[node name="TopBar" type="HBoxContainer" parent="VBox" unique_id=2095595958]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="BtnOpen" type="Button" parent="VBox/TopBar"]
+[node name="BtnOpen" type="Button" parent="VBox/TopBar" unique_id=795591833]
 layout_mode = 2
 text = "Open..."
 
-[node name="BtnExport" type="Button" parent="VBox/TopBar"]
+[node name="BtnExport" type="Button" parent="VBox/TopBar" unique_id=623836559]
 layout_mode = 2
 disabled = true
 text = "Export PNG..."
 
-[node name="Sep1" type="VSeparator" parent="VBox/TopBar"]
+[node name="Sep1" type="VSeparator" parent="VBox/TopBar" unique_id=1909603668]
 layout_mode = 2
 
-[node name="BtnMode" type="Button" parent="VBox/TopBar"]
+[node name="BtnMode" type="Button" parent="VBox/TopBar" unique_id=774500684]
 layout_mode = 2
 text = "Rip: Poly"
 
-[node name="BtnAutoPersp" type="Button" parent="VBox/TopBar"]
+[node name="BtnAutoPersp" type="Button" parent="VBox/TopBar" unique_id=1195253987]
 layout_mode = 2
 toggle_mode = true
 text = "Auto-Persp: OFF"
 
-[node name="BtnAutoCurve" type="Button" parent="VBox/TopBar"]
+[node name="BtnAutoCurve" type="Button" parent="VBox/TopBar" unique_id=163978571]
 visible = false
 layout_mode = 2
 text = "Auto-Curve (C)"
 
-[node name="BtnCommitCurve" type="Button" parent="VBox/TopBar"]
+[node name="BtnCommitCurve" type="Button" parent="VBox/TopBar" unique_id=208826297]
 visible = false
 layout_mode = 2
 text = "Rip Curve (Enter)"
 
-[node name="BtnPixSnap" type="Button" parent="VBox/TopBar"]
+[node name="BtnPixSnap" type="Button" parent="VBox/TopBar" unique_id=673513577]
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
 text = "PixSnap"
 
-[node name="BtnMagnet" type="Button" parent="VBox/TopBar"]
+[node name="BtnMagnet" type="Button" parent="VBox/TopBar" unique_id=87808325]
 layout_mode = 2
 toggle_mode = true
 text = "Magnet"
 
-[node name="BtnInset" type="Button" parent="VBox/TopBar"]
+[node name="BtnInset" type="Button" parent="VBox/TopBar" unique_id=2079792470]
 layout_mode = 2
 text = "Inset: 0.0"
 
-[node name="Sep2" type="VSeparator" parent="VBox/TopBar"]
+[node name="Sep2" type="VSeparator" parent="VBox/TopBar" unique_id=280753823]
 layout_mode = 2
 
-[node name="BtnFilter" type="Button" parent="VBox/TopBar"]
+[node name="BtnFilter" type="Button" parent="VBox/TopBar" unique_id=171004549]
 layout_mode = 2
 text = "Filt: Lin"
 
-[node name="BtnPoT" type="Button" parent="VBox/TopBar"]
+[node name="BtnPoT" type="Button" parent="VBox/TopBar" unique_id=86609351]
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
 text = "PoT: ON"
 
-[node name="BtnPad" type="Button" parent="VBox/TopBar"]
+[node name="BtnPad" type="Button" parent="VBox/TopBar" unique_id=426784304]
 layout_mode = 2
 text = "Pad: 2px"
 
-[node name="BtnPack" type="Button" parent="VBox/TopBar"]
+[node name="BtnPack" type="Button" parent="VBox/TopBar" unique_id=865366557]
 layout_mode = 2
 disabled = true
 text = "Auto-Pack"
 
-[node name="BtnTrim" type="Button" parent="VBox/TopBar"]
+[node name="BtnTrim" type="Button" parent="VBox/TopBar" unique_id=1299146679]
 layout_mode = 2
 disabled = true
 text = "Trim"
 
-[node name="Spacer" type="Control" parent="VBox/TopBar"]
+[node name="Sep3" type="VSeparator" parent="VBox/TopBar" unique_id=342648183]
+layout_mode = 2
+
+[node name="BtnFiltersPanel" type="Button" parent="VBox/TopBar" unique_id=830290404]
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Filters"
+
+[node name="Spacer" type="Control" parent="VBox/TopBar" unique_id=1290262569]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BtnHelp" type="Button" parent="VBox/TopBar"]
+[node name="BtnHelp" type="Button" parent="VBox/TopBar" unique_id=1572862304]
 layout_mode = 2
 text = "Help"
 
-[node name="Split" type="HSplitContainer" parent="VBox"]
+[node name="WorkArea" type="HBoxContainer" parent="VBox" unique_id=1342075731]
 layout_mode = 2
 size_flags_vertical = 3
-split_offset = 680
+theme_override_constants/separation = 4
 
-[node name="LeftBox" type="VBoxContainer" parent="VBox/Split"]
+[node name="FilterPanel" type="PanelContainer" parent="VBox/WorkArea" unique_id=888507131]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+script = ExtResource("4_filters")
+
+[node name="Split" type="HSplitContainer" parent="VBox/WorkArea" unique_id=993908144]
+layout_mode = 2
+size_flags_horizontal = 3
+split_offsets = PackedInt32Array(540)
+split_offset = 540
+
+[node name="LeftBox" type="VBoxContainer" parent="VBox/WorkArea/Split" unique_id=1919588512]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="AtlasBar" type="HBoxContainer" parent="VBox/Split/LeftBox"]
+[node name="AtlasBar" type="HBoxContainer" parent="VBox/WorkArea/Split/LeftBox" unique_id=313914609]
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="BtnToolTrans" type="Button" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="BtnToolTrans" type="Button" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=189706083]
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
 text = "Transform"
 
-[node name="BtnToolPersp" type="Button" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="BtnToolPersp" type="Button" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=1599015118]
 layout_mode = 2
 toggle_mode = true
 text = "Perspective"
 
-[node name="BtnAutoRect" type="Button" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="BtnAutoRect" type="Button" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=318929271]
 layout_mode = 2
 disabled = true
 text = "Auto-Rect (A)"
 
-[node name="SepA1" type="VSeparator" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="SepA1" type="VSeparator" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=2009982763]
 layout_mode = 2
 
-[node name="BtnRot90" type="Button" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="BtnRot90" type="Button" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=1580774617]
 layout_mode = 2
 disabled = true
 text = "Rot 90"
 
-[node name="BtnFlipH" type="Button" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="BtnFlipH" type="Button" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=1343504076]
 layout_mode = 2
 disabled = true
 text = "Flip H"
 
-[node name="BtnFlipV" type="Button" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="BtnFlipV" type="Button" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=1228297998]
 layout_mode = 2
 disabled = true
 text = "Flip V"
 
-[node name="SepA2" type="VSeparator" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="SepA2" type="VSeparator" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=1260729119]
 layout_mode = 2
 
-[node name="BtnReset" type="Button" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="BtnReset" type="Button" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=32837975]
 layout_mode = 2
 disabled = true
 text = "Reset"
 
-[node name="BtnDelete" type="Button" parent="VBox/Split/LeftBox/AtlasBar"]
+[node name="BtnDelete" type="Button" parent="VBox/WorkArea/Split/LeftBox/AtlasBar" unique_id=903214827]
 layout_mode = 2
 disabled = true
 text = "Delete"
 
-[node name="AtlasCanvas" type="Control" parent="VBox/Split/LeftBox"]
+[node name="AtlasCanvas" type="Control" parent="VBox/WorkArea/Split/LeftBox" unique_id=772362223]
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 1
+script = ExtResource("2_atlas")
 
-[node name="RightBox" type="VBoxContainer" parent="VBox/Split"]
+[node name="RightBox" type="VBoxContainer" parent="VBox/WorkArea/Split" unique_id=1620218535]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="TabRow" type="HBoxContainer" parent="VBox/Split/RightBox"]
+[node name="TabRow" type="HBoxContainer" parent="VBox/WorkArea/Split/RightBox" unique_id=242046316]
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 
-[node name="SourceTabs" type="TabBar" parent="VBox/Split/RightBox/TabRow"]
+[node name="SourceTabs" type="TabBar" parent="VBox/WorkArea/Split/RightBox/TabRow" unique_id=973836033]
 layout_mode = 2
 size_flags_horizontal = 3
 tab_close_display_policy = 1
 
-[node name="BtnAddTab" type="Button" parent="VBox/Split/RightBox/TabRow"]
+[node name="BtnAddTab" type="Button" parent="VBox/WorkArea/Split/RightBox/TabRow" unique_id=389426908]
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 text = "+"
 
-[node name="SourceCanvas" type="Control" parent="VBox/Split/RightBox"]
+[node name="SourceCanvas" type="Control" parent="VBox/WorkArea/Split/RightBox" unique_id=291475275]
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 1
+script = ExtResource("3_source")
 
-[node name="StatusBar" type="HBoxContainer" parent="VBox"]
+[node name="StatusBar" type="HBoxContainer" parent="VBox" unique_id=1859476612]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LblAtlasInfo" type="Label" parent="VBox/StatusBar"]
-custom_minimum_size = Vector2(260, 0)
+[node name="LblAtlasInfo" type="Label" parent="VBox/StatusBar" unique_id=553968951]
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 text = "Atlas: Empty"
 
-[node name="LblStatus" type="Label" parent="VBox/StatusBar"]
+[node name="LblModifiers" type="Label" parent="VBox/StatusBar" unique_id=163885231]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+text = "Atlas Modifiers: None"
+
+[node name="LblStatus" type="Label" parent="VBox/StatusBar" unique_id=10005447]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Click 'Open...' (Ctrl+O) to load source images."
 clip_text = true
 
-[node name="LblCursor" type="Label" parent="VBox/StatusBar"]
+[node name="LblCursor" type="Label" parent="VBox/StatusBar" unique_id=1268826252]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 horizontal_alignment = 2
 
-[node name="OpenDialog" type="FileDialog" parent="."]
-title = "Open Source Images"
+[node name="OpenDialog" type="FileDialog" parent="." unique_id=64025540]
+title = "Open File(s)"
 initial_position = 2
 size = Vector2i(800, 500)
 ok_button_text = "Open"
 file_mode = 1
 access = 2
-use_native_dialog = true
 filters = PackedStringArray("*.png, *.jpg, *.jpeg, *.bmp, *.tga, *.webp ; Image Files")
+use_native_dialog = true
 
-[node name="SaveDialog" type="FileDialog" parent="."]
+[node name="SaveDialog" type="FileDialog" parent="." unique_id=899101869]
 title = "Export Atlas PNG"
 initial_position = 2
 size = Vector2i(800, 500)
 access = 2
-use_native_dialog = true
 filters = PackedStringArray("*.png ; PNG Image")
+use_native_dialog = true
 
-[node name="HelpDialog" type="AcceptDialog" parent="."]
+[node name="HelpDialog" type="AcceptDialog" parent="." unique_id=833958086]
 title = "Keyboard & Mouse Shortcuts"
 initial_position = 2
-size = Vector2i(680, 460)
+size = Vector2i(680, 480)
 dialog_text = "Ctrl+O / Ctrl+S          : Open native file dialog / Export RGBA PNG
 Middle-Drag / Space+Drag : Pan viewport  |  Mouse Wheel: Zoom to cursor
 F                        : Fit active viewport (Atlas or Source)
 
-SOURCE PANE & AUTOMATIC / CURVED PERSPECTIVE (Right):
+FILTERS / MODIFIERS (Left Panel):
+  No piece selected      : Filters apply non-destructively to the ENTIRE Atlas
+  Piece selected         : Filters apply non-destructively to that PIECE only
+                           (Pieces with modifiers show an 'FX' badge + status bar note)
+
+SOURCE PANE & PERSPECTIVE (Right):
   Rip: Poly / Quad / Curved : Cycle extraction mode in top toolbar
-  Curved Unwarp Mode        : Click 4 outer corners, then drag the 4 yellow midpoint
-                              handles to match curved/arched surfaces (Shift=symmetric arch)
-  C (Auto-Curve)            : Auto-fit curve handles to arched contour (or convert poly)
-  A (Auto-Persp)            : Auto-rectify >=4-pt polygon or toggle Auto-Persp mode
+  C (Auto-Curve)            : Auto-fit curve handles to arched contour
+  A (Auto-Persp)            : Auto-rectify >=4-pt polygon or selected atlas piece
   Enter                     : Commit active polygon or curved Coons patch into Atlas
-  Right-Click / Backspace   : Undo last vertex (or straighten curve handle) | Esc: Cancel
+  Right-Click / Backspace   : Undo last vertex | Esc: Cancel / Deselect
 
 ATLAS PANE (Left):
-  Transform Mode            : Drag piece to move; corners to scale; top circle to rotate
-  Perspective Mode (W)      : Drag any corner freely (Shift=axis lock)
-  A / Auto-Rect             : Auto-rectify selected skewed quad to orthogonal rectangle
-  R / Shift+R / H / V / 0   : Rotate 90 CW/CCW | Flip H/V | Reset piece to cutout
-  P / T / Ctrl+Z / Ctrl+Y   : Auto-Pack / Trim / Undo / Redo"
+  Transform / Perspective (W) : Move, scale, rotate, or warp corners
+  R / Shift+R / H / V / 0     : Rotate 90 CW/CCW | Flip H/V | Reset piece
+  P / T / Ctrl+Z / Ctrl+Y     : Auto-Pack / Trim / Undo / Redo"
