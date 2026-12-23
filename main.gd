@@ -10,6 +10,18 @@ extends Control
 @onready var lbl_status: Label = $VBox/StatusBar/LblStatus
 @onready var lbl_cursor: Label = $VBox/StatusBar/LblCursor
 
+enum ProjectMenuItem {
+	NEW_PROJECT = 0,
+	OPEN_PROJECT = 1,
+	SAVE_PROJECT = 2,
+	SAVE_PROJECT_AS = 3,
+	OPEN_IMAGES = 4,
+	EXPORT_PNG = 5
+}
+
+const IMAGE_EXTENSIONS := ["png", "jpg", "jpeg", "bmp", "tga", "webp"]
+const SUPPORT_URL := "https://patreon.com/gameidea"
+
 var sources: Array[RipperModels.SourceImage] = []
 var active_source_idx := -1
 var pieces: Array[RipperModels.AtlasPiece] = []
@@ -29,7 +41,15 @@ var inset_px := 0.0
 var undo_stack: Array = []
 var redo_stack: Array = []
 
+var current_project_path := ""
+var is_dirty := false
+var _pending_action := ""
+var _pending_path := ""
+var _save_then_run_pending := false
+
 func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
+
 	atlas_vp.pieces = pieces
 	atlas_vp.global_filters = global_filters
 
@@ -52,16 +72,27 @@ func _ready() -> void:
 
 	filter_panel.about_to_modify.connect(_push_undo)
 	filter_panel.filters_changed.connect(func():
+		_mark_dirty()
 		_update_modifier_annotation()
+		_update_ui_buttons()
 		_redraw_all()
 	)
 
+	# Project Menu
+	var proj_popup: PopupMenu = $VBox/TopBar/BtnProject.get_popup()
+	proj_popup.add_item("New Project  (Ctrl+N)", ProjectMenuItem.NEW_PROJECT)
+	proj_popup.add_item("Open Project...  (Ctrl+Shift+O)", ProjectMenuItem.OPEN_PROJECT)
+	proj_popup.add_item("Save Project  (Ctrl+S)", ProjectMenuItem.SAVE_PROJECT)
+	proj_popup.add_item("Save Project As...  (Ctrl+Shift+S)", ProjectMenuItem.SAVE_PROJECT_AS)
+	proj_popup.add_separator()
+	proj_popup.add_item("Open Source Image(s)...  (Ctrl+O)", ProjectMenuItem.OPEN_IMAGES)
+	proj_popup.add_item("Export Atlas PNG...  (Ctrl+E)", ProjectMenuItem.EXPORT_PNG)
+	proj_popup.id_pressed.connect(_on_project_menu_selected)
+
 	# Top Toolbar
+	$VBox/TopBar/BtnSaveProject.pressed.connect(_save_project)
 	$VBox/TopBar/BtnOpen.pressed.connect(func(): $OpenDialog.popup_centered())
-	$VBox/TopBar/BtnExport.pressed.connect(func():
-		$SaveDialog.current_file = "atlas.png"
-		$SaveDialog.popup_centered()
-	)
+	$VBox/TopBar/BtnExport.pressed.connect(_open_export_dialog)
 	$VBox/TopBar/BtnMode.pressed.connect(_cycle_rip_mode)
 	$VBox/TopBar/BtnAutoPersp.toggled.connect(func(on: bool):
 		source_vp.auto_persp_poly = on
@@ -76,11 +107,13 @@ func _ready() -> void:
 	$VBox/TopBar/BtnFilter.pressed.connect(func():
 		atlas_vp.use_nearest = not atlas_vp.use_nearest
 		source_vp.use_nearest = atlas_vp.use_nearest
+		_mark_dirty()
 		_update_ui_buttons()
 		_redraw_all()
 	)
 	$VBox/TopBar/BtnPoT.toggled.connect(func(on: bool):
 		pot_sizing = on
+		_mark_dirty()
 		_recompute_atlas_bounds()
 		_update_ui_buttons()
 		_redraw_all()
@@ -89,6 +122,7 @@ func _ready() -> void:
 	$VBox/TopBar/BtnPack.pressed.connect(_auto_pack_atlas)
 	$VBox/TopBar/BtnTrim.pressed.connect(_trim_origin)
 	$VBox/TopBar/BtnFiltersPanel.toggled.connect(func(on: bool): filter_panel.visible = on)
+	$VBox/TopBar/BtnSupport.pressed.connect(func(): OS.shell_open(SUPPORT_URL))
 	$VBox/TopBar/BtnHelp.pressed.connect(func(): $HelpDialog.popup_centered())
 
 	# Atlas Sub-bar
@@ -135,9 +169,38 @@ func _ready() -> void:
 			_import_source_image(p)
 	)
 	$SaveDialog.file_selected.connect(_export_atlas_png)
+	$OpenProjectDialog.file_selected.connect(_load_project_from_path)
+	$SaveProjectDialog.file_selected.connect(_on_save_project_dialog_selected)
+	$SaveProjectDialog.canceled.connect(func():
+		_save_then_run_pending = false
+		_pending_action = ""
+		_pending_path = ""
+	)
+
+	$UnsavedDialog.add_button("Save First", false, "save_first")
+	$UnsavedDialog.confirmed.connect(_execute_pending_action)
+	$UnsavedDialog.custom_action.connect(_on_unsaved_custom_action)
+	$UnsavedDialog.canceled.connect(func():
+		_pending_action = ""
+		_pending_path = ""
+		_save_then_run_pending = false
+	)
+
+	get_viewport().files_dropped.connect(_on_files_dropped)
 
 	_sync_filter_panel_target()
 	_update_ui_buttons()
+	_update_window_title()
+
+	# Support opening a .trt project passed on the command line
+	for arg in OS.get_cmdline_args():
+		if arg.get_extension().to_lower() == ProjectSerializer.FILE_EXTENSION and FileAccess.file_exists(arg):
+			_load_project_from_path.call_deferred(arg)
+			break
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_request_action_with_unsaved_check("quit")
 
 func _redraw_all() -> void:
 	atlas_vp.redraw()
@@ -300,10 +363,244 @@ func _recompute_atlas_bounds() -> void:
 	atlas_vp.atlas_w = atlas_w; atlas_vp.atlas_h = atlas_h
 	lbl_atlas_info.text = "Atlas: %dx%d (Tight: %dx%d | %d pcs)" % [atlas_w, atlas_h, tight_w, tight_h, pieces.size()]
 
+func _open_export_dialog() -> void:
+	if pieces.is_empty():
+		return
+	if not current_project_path.is_empty():
+		$SaveDialog.current_dir = current_project_path.get_base_dir()
+		$SaveDialog.current_file = current_project_path.get_file().get_basename() + ".png"
+	else:
+		$SaveDialog.current_file = "atlas.png"
+	$SaveDialog.popup_centered()
+
 func _export_atlas_png(out_path: String) -> void:
 	_recompute_atlas_bounds()
 	if ImageProcessor.export_atlas_png(out_path, pieces, global_filters, atlas_w, atlas_h, atlas_vp.use_nearest):
 		_set_status("Exported PNG: %s (%dx%d RGBA)" % [out_path.get_file(), atlas_w, atlas_h])
+
+# ==============================================================================
+# Editable Project Save / Load / New
+# ==============================================================================
+
+func _has_saveable_project() -> bool:
+	return not pieces.is_empty() or not global_filters.items.is_empty() or not current_project_path.is_empty()
+
+func _mark_dirty() -> void:
+	if not is_dirty:
+		is_dirty = true
+		_update_window_title()
+
+func _update_window_title() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var base := "Texture Ripper Tool"
+	var dirty_mark := "*" if is_dirty else ""
+	if not current_project_path.is_empty():
+		DisplayServer.window_set_title("%s — %s%s" % [base, current_project_path.get_file(), dirty_mark])
+	elif is_dirty and (not pieces.is_empty() or not global_filters.items.is_empty()):
+		DisplayServer.window_set_title("%s — Untitled*" % base)
+	else:
+		DisplayServer.window_set_title(base)
+
+func _on_project_menu_selected(id: int) -> void:
+	match id:
+		ProjectMenuItem.NEW_PROJECT:
+			_request_action_with_unsaved_check("new")
+		ProjectMenuItem.OPEN_PROJECT:
+			_request_action_with_unsaved_check("open_dialog")
+		ProjectMenuItem.SAVE_PROJECT:
+			_save_project()
+		ProjectMenuItem.SAVE_PROJECT_AS:
+			_save_project_as()
+		ProjectMenuItem.OPEN_IMAGES:
+			$OpenDialog.popup_centered()
+		ProjectMenuItem.EXPORT_PNG:
+			_open_export_dialog()
+
+func _request_action_with_unsaved_check(action: String, path: String = "") -> void:
+	_pending_action = action
+	_pending_path = path
+	_save_then_run_pending = false
+	if is_dirty and _has_saveable_project():
+		$UnsavedDialog.popup_centered()
+	else:
+		_execute_pending_action()
+
+func _on_unsaved_custom_action(action: StringName) -> void:
+	if action == &"save_first":
+		$UnsavedDialog.hide()
+		if not current_project_path.is_empty():
+			if _save_project_to_path(current_project_path):
+				_execute_pending_action()
+		else:
+			_save_then_run_pending = true
+			_save_project_as()
+
+func _execute_pending_action() -> void:
+	var action := _pending_action
+	var path := _pending_path
+	_pending_action = ""
+	_pending_path = ""
+	_save_then_run_pending = false
+	match action:
+		"new":
+			_new_project()
+		"open_dialog":
+			if not current_project_path.is_empty():
+				$OpenProjectDialog.current_dir = current_project_path.get_base_dir()
+			$OpenProjectDialog.popup_centered()
+		"open_path":
+			_load_project_from_path(path)
+		"quit":
+			get_tree().quit()
+
+func _collect_project_state() -> Dictionary:
+	return {
+		"pieces": pieces,
+		"global_filters": global_filters,
+		"next_piece_id": next_piece_id,
+		"selected_piece_idx": selected_piece_idx,
+		"pot_sizing": pot_sizing,
+		"atlas_padding": atlas_padding,
+		"use_nearest": atlas_vp.use_nearest,
+		"inset_px": inset_px,
+		"tool_mode": int(atlas_vp.tool_mode),
+		"rip_mode": int(source_vp.rip_mode),
+		"auto_persp_poly": source_vp.auto_persp_poly,
+		"pixel_snap": source_vp.pixel_snap,
+		"edge_magnet": source_vp.edge_magnet
+	}
+
+func _save_project() -> void:
+	if not _has_saveable_project():
+		_set_status("Nothing to save yet — rip at least one piece or add a filter.")
+		return
+	if not current_project_path.is_empty():
+		_save_project_to_path(current_project_path)
+	else:
+		_save_project_as()
+
+func _save_project_as() -> void:
+	if not _has_saveable_project():
+		_set_status("Nothing to save yet — rip at least one piece or add a filter.")
+		return
+	if not current_project_path.is_empty():
+		$SaveProjectDialog.current_dir = current_project_path.get_base_dir()
+		$SaveProjectDialog.current_file = current_project_path.get_file()
+	else:
+		$SaveProjectDialog.current_file = "project.%s" % ProjectSerializer.FILE_EXTENSION
+	$SaveProjectDialog.popup_centered()
+
+func _on_save_project_dialog_selected(path: String) -> void:
+	var ok := _save_project_to_path(path)
+	if ok and _save_then_run_pending:
+		_execute_pending_action()
+	elif not ok:
+		_save_then_run_pending = false
+		_pending_action = ""
+		_pending_path = ""
+
+func _save_project_to_path(path: String) -> bool:
+	if path.get_extension().is_empty():
+		path += "." + ProjectSerializer.FILE_EXTENSION
+	_recompute_atlas_bounds()
+	var res := ProjectSerializer.save_project(path, _collect_project_state())
+	if not res["ok"]:
+		_set_status("Failed to save project: %s" % res["error"])
+		return false
+	current_project_path = path
+	is_dirty = false
+	_update_ui_buttons()
+	_update_window_title()
+	_set_status("Saved project: %s (%d pcs)" % [path.get_file(), pieces.size()])
+	return true
+
+func _load_project_from_path(path: String) -> bool:
+	var res := ProjectSerializer.load_project(path)
+	if not res["ok"]:
+		_set_status("Failed to open project: %s" % res["error"])
+		return false
+
+	var state: Dictionary = res["state"]
+	pieces = state["pieces"]
+	global_filters = state["global_filters"]
+	next_piece_id = state["next_piece_id"]
+	selected_piece_idx = state["selected_piece_idx"]
+	pot_sizing = state["pot_sizing"]
+	atlas_padding = state["atlas_padding"]
+	inset_px = state["inset_px"]
+
+	atlas_vp.pieces = pieces
+	atlas_vp.global_filters = global_filters
+	atlas_vp.selected_idx = selected_piece_idx
+	atlas_vp.use_nearest = state["use_nearest"]
+	source_vp.use_nearest = state["use_nearest"]
+	atlas_vp.tool_mode = state["tool_mode"] as AtlasViewport.ToolMode
+
+	source_vp.rip_mode = state["rip_mode"] as SourceViewport.RipMode
+	source_vp.auto_persp_poly = state["auto_persp_poly"]
+	source_vp.pixel_snap = state["pixel_snap"]
+	source_vp.edge_magnet = state["edge_magnet"]
+
+	# Sync toggle buttons without emitting toggled signals
+	$VBox/TopBar/BtnPoT.set_pressed_no_signal(pot_sizing)
+	$VBox/TopBar/BtnAutoPersp.set_pressed_no_signal(source_vp.auto_persp_poly)
+	$VBox/TopBar/BtnPixSnap.set_pressed_no_signal(source_vp.pixel_snap)
+	$VBox/TopBar/BtnMagnet.set_pressed_no_signal(source_vp.edge_magnet)
+
+	undo_stack.clear()
+	redo_stack.clear()
+	current_project_path = path
+	is_dirty = false
+
+	_recompute_atlas_bounds()
+	_sync_filter_panel_target()
+	_update_ui_buttons()
+	_update_window_title()
+	if pieces.is_empty():
+		atlas_vp.cam = Vector2(-32, -32)
+		atlas_vp.zoom = 1.0
+	elif atlas_vp.size.x > 40.0:
+		atlas_vp.fit_view()
+	else:
+		atlas_vp.fit_view.call_deferred()
+	_redraw_all()
+	_set_status("Opened project: %s (%d pcs | Atlas %dx%d)" % [path.get_file(), pieces.size(), atlas_w, atlas_h])
+	return true
+
+func _new_project() -> void:
+	pieces = []
+	global_filters = FilterStack.new()
+	next_piece_id = 1
+	selected_piece_idx = -1
+	undo_stack.clear()
+	redo_stack.clear()
+	current_project_path = ""
+	is_dirty = false
+
+	atlas_vp.pieces = pieces
+	atlas_vp.global_filters = global_filters
+	atlas_vp.selected_idx = -1
+	atlas_vp.cam = Vector2(-32, -32)
+	atlas_vp.zoom = 1.0
+
+	_recompute_atlas_bounds()
+	_sync_filter_panel_target()
+	_update_ui_buttons()
+	_update_window_title()
+	_redraw_all()
+	_set_status("Started new project.")
+
+func _on_files_dropped(files: PackedStringArray) -> void:
+	var project_to_open := ""
+	for f in files:
+		var ext := f.get_extension().to_lower()
+		if ext == ProjectSerializer.FILE_EXTENSION:
+			project_to_open = f
+		elif ext in IMAGE_EXTENSIONS:
+			_import_source_image(f)
+	if not project_to_open.is_empty():
+		_request_action_with_unsaved_check("open_path", project_to_open)
 
 # ==============================================================================
 # Undo / Redo, Packing & Shortcuts
@@ -332,18 +629,21 @@ func _push_undo() -> void:
 	if undo_stack.size() > 48:
 		undo_stack.pop_front()
 	redo_stack.clear()
+	_mark_dirty()
 
 func _do_undo() -> void:
 	if undo_stack.is_empty():
 		return
 	redo_stack.append(_make_snapshot())
 	_restore_snapshot(undo_stack.pop_back())
+	_mark_dirty()
 
 func _do_redo() -> void:
 	if redo_stack.is_empty():
 		return
 	undo_stack.append(_make_snapshot())
 	_restore_snapshot(redo_stack.pop_back())
+	_mark_dirty()
 
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if ev is InputEventKey:
@@ -356,10 +656,20 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 			return
 		if kev.ctrl_pressed:
 			match kev.keycode:
-				KEY_O: $OpenDialog.popup_centered()
+				KEY_N:
+					_request_action_with_unsaved_check("new")
+				KEY_O:
+					if kev.shift_pressed:
+						_request_action_with_unsaved_check("open_dialog")
+					else:
+						$OpenDialog.popup_centered()
 				KEY_S:
-					if not pieces.is_empty():
-						$SaveDialog.popup_centered()
+					if kev.shift_pressed:
+						_save_project_as()
+					else:
+						_save_project()
+				KEY_E:
+					_open_export_dialog()
 				KEY_Z: _do_undo()
 				KEY_Y: _do_redo()
 			return
@@ -415,10 +725,12 @@ func _cycle_rip_mode() -> void:
 
 func _cycle_inset() -> void:
 	inset_px = 0.5 if inset_px == 0.0 else (1.0 if inset_px == 0.5 else (2.0 if inset_px == 1.0 else 0.0))
+	_mark_dirty()
 	_update_ui_buttons()
 
 func _cycle_padding() -> void:
 	atlas_padding = 2 if atlas_padding == 0 else (4 if atlas_padding == 2 else (8 if atlas_padding == 4 else 0))
+	_mark_dirty()
 	_update_ui_buttons()
 
 func _auto_rect_selected_piece() -> void:
@@ -502,10 +814,18 @@ func _on_tab_closed(tab: int) -> void:
 
 func _update_ui_buttons() -> void:
 	var has_pieces := not pieces.is_empty()
+	var can_save := _has_saveable_project()
 	var has_sel := selected_piece_idx >= 0 and selected_piece_idx < pieces.size()
+	$VBox/TopBar/BtnSaveProject.disabled = not can_save
 	$VBox/TopBar/BtnExport.disabled = not has_pieces
 	$VBox/TopBar/BtnPack.disabled = not has_pieces
 	$VBox/TopBar/BtnTrim.disabled = not has_pieces
+
+	var proj_popup: PopupMenu = $VBox/TopBar/BtnProject.get_popup()
+	proj_popup.set_item_disabled(proj_popup.get_item_index(ProjectMenuItem.SAVE_PROJECT), not can_save)
+	proj_popup.set_item_disabled(proj_popup.get_item_index(ProjectMenuItem.SAVE_PROJECT_AS), not can_save)
+	proj_popup.set_item_disabled(proj_popup.get_item_index(ProjectMenuItem.EXPORT_PNG), not has_pieces)
+
 	$VBox/TopBar/BtnMode.text = ["Rip: Poly", "Rip: Quad", "Rip: Curved"][source_vp.rip_mode]
 	$VBox/TopBar/BtnAutoPersp.text = "Auto-Persp: ON" if source_vp.auto_persp_poly else "Auto-Persp: OFF"
 	$VBox/TopBar/BtnAutoCurve.visible = source_vp.curve_edit_active

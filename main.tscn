@@ -5,6 +5,54 @@
 [ext_resource type="Script" uid="uid://cs51btg3jsuxw" path="res://ui/source_viewport.gd" id="3_source"]
 [ext_resource type="Script" uid="uid://dy3cir08vwhjo" path="res://ui/filter_panel.gd" id="4_filters"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_support_normal"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.96, 0.78, 0.14, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.56, 0.05, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_support_hover"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 0.86, 0.3, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.65, 0.08, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_support_pressed"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.84, 0.65, 0.08, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.48, 0.04, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [node name="Main" type="Control" unique_id=322890324]
 layout_mode = 3
 anchors_preset = 15
@@ -37,12 +85,29 @@ custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 theme_override_constants/separation = 4
 
+[node name="BtnProject" type="MenuButton" parent="VBox/TopBar" unique_id=1445102931]
+layout_mode = 2
+tooltip_text = "New, Open, or Save editable project (.trt)"
+text = "Project"
+flat = false
+
+[node name="BtnSaveProject" type="Button" parent="VBox/TopBar" unique_id=1445102932]
+layout_mode = 2
+tooltip_text = "Save editable project (Ctrl+S)"
+disabled = true
+text = "Save"
+
+[node name="Sep0" type="VSeparator" parent="VBox/TopBar" unique_id=1445102933]
+layout_mode = 2
+
 [node name="BtnOpen" type="Button" parent="VBox/TopBar" unique_id=795591833]
 layout_mode = 2
-text = "Open..."
+tooltip_text = "Open source image(s) on the right (Ctrl+O)"
+text = "Open Img..."
 
 [node name="BtnExport" type="Button" parent="VBox/TopBar" unique_id=623836559]
 layout_mode = 2
+tooltip_text = "Export flattened RGBA PNG atlas (Ctrl+E)"
 disabled = true
 text = "Export PNG..."
 
@@ -122,6 +187,20 @@ text = "Filters"
 [node name="Spacer" type="Control" parent="VBox/TopBar" unique_id=1290262569]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="BtnSupport" type="Button" parent="VBox/TopBar" unique_id=1572862303]
+layout_mode = 2
+tooltip_text = "Support development on Patreon (https://patreon.com/gameidea)"
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.1, 0.08, 0.02, 1)
+theme_override_colors/font_focus_color = Color(0.1, 0.08, 0.02, 1)
+theme_override_colors/font_pressed_color = Color(0.1, 0.08, 0.02, 1)
+theme_override_colors/font_hover_color = Color(0.1, 0.08, 0.02, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_support_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_support_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_support_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_support_hover")
+text = "Support/Donate"
 
 [node name="BtnHelp" type="Button" parent="VBox/TopBar" unique_id=1572862304]
 layout_mode = 2
@@ -251,7 +330,7 @@ text = "Atlas Modifiers: None"
 [node name="LblStatus" type="Label" parent="VBox/StatusBar" unique_id=10005447]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Click 'Open...' (Ctrl+O) to load source images."
+text = "Click 'Open Img...' (Ctrl+O) for source images, or 'Project' (Ctrl+Shift+O) to open a .trt project."
 clip_text = true
 
 [node name="LblCursor" type="Label" parent="VBox/StatusBar" unique_id=1268826252]
@@ -260,7 +339,7 @@ layout_mode = 2
 horizontal_alignment = 2
 
 [node name="OpenDialog" type="FileDialog" parent="." unique_id=64025540]
-title = "Open File(s)"
+title = "Open Source Image(s)"
 initial_position = 2
 size = Vector2i(800, 500)
 ok_button_text = "Open"
@@ -277,18 +356,49 @@ access = 2
 filters = PackedStringArray("*.png ; PNG Image")
 use_native_dialog = true
 
+[node name="OpenProjectDialog" type="FileDialog" parent="." unique_id=1445102934]
+title = "Open Editable Project"
+initial_position = 2
+size = Vector2i(800, 500)
+ok_button_text = "Open"
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.trt ; Texture Ripper Project")
+use_native_dialog = true
+
+[node name="SaveProjectDialog" type="FileDialog" parent="." unique_id=1445102935]
+title = "Save Editable Project"
+initial_position = 2
+size = Vector2i(800, 500)
+access = 2
+filters = PackedStringArray("*.trt ; Texture Ripper Project")
+use_native_dialog = true
+
+[node name="UnsavedDialog" type="ConfirmationDialog" parent="." unique_id=1445102936]
+title = "Unsaved Project Changes"
+initial_position = 2
+size = Vector2i(460, 140)
+ok_button_text = "Discard"
+dialog_text = "You have unsaved changes in the current project. Discard changes and continue?"
+
 [node name="HelpDialog" type="AcceptDialog" parent="." unique_id=833958086]
 title = "Keyboard & Mouse Shortcuts"
 initial_position = 2
-size = Vector2i(680, 480)
-dialog_text = "Ctrl+O / Ctrl+S          : Open native file dialog / Export RGBA PNG
-Middle-Drag / Space+Drag : Pan viewport  |  Mouse Wheel: Zoom to cursor
-F                        : Fit active viewport (Atlas or Source)
+size = Vector2i(700, 520)
+dialog_text = "PROJECT FILES (.trt - saves editable atlas & filters, excludes source images):
+  Ctrl+N                   : New Project
+  Ctrl+Shift+O             : Open Project (.trt)   |  Drag & Drop .trt supported
+  Ctrl+S / Ctrl+Shift+S    : Save Project / Save Project As (.trt)
+  Ctrl+O / Ctrl+E          : Open Source Image(s) / Export Flattened RGBA PNG
+
+VIEWPORT:
+  Middle-Drag / Space+Drag : Pan viewport  |  Mouse Wheel: Zoom to cursor
+  F                        : Fit active viewport (Atlas or Source)
 
 FILTERS / MODIFIERS (Left Panel):
-  No piece selected      : Filters apply non-destructively to the ENTIRE Atlas
-  Piece selected         : Filters apply non-destructively to that PIECE only
-                           (Pieces with modifiers show an 'FX' badge + status bar note)
+  No piece selected        : Filters apply non-destructively to the ENTIRE Atlas
+  Piece selected           : Filters apply non-destructively to that PIECE only
+                             (Pieces with modifiers show an 'FX' badge + status bar note)
 
 SOURCE PANE & PERSPECTIVE (Right):
   Rip: Poly / Quad / Curved : Cycle extraction mode in top toolbar

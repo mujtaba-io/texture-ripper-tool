@@ -31,6 +31,7 @@ func _ready() -> void:
 	pop.add_item("Brightness / Sat / Contrast", FilterStack.FilterType.BCS)
 	pop.add_item("RGBA Channels", FilterStack.FilterType.RGBA)
 	pop.add_item("Dithering (Bayer 4x4)", FilterStack.FilterType.DITHER)
+	pop.add_item("Unsharp Mask (GIMP)", FilterStack.FilterType.UNSHARP_MASK)
 	pop.id_pressed.connect(_on_add_filter)
 	header.add_child(_add_btn)
 
@@ -146,6 +147,16 @@ func _build_modifier_card(idx: int, mod: FilterStack.FilterModifier) -> PanelCon
 			_add_slider(vbox, "Px Scale", 1.0, 4.0, 1.0, mod.params.z, func(v: float):
 				mod.params.z = v; filters_changed.emit()
 			)
+		FilterStack.FilterType.UNSHARP_MASK:
+			_add_slider(vbox, "Radius", 0.2, 10.0, 0.1, mod.params.x, func(v: float):
+				mod.params.x = v; filters_changed.emit()
+			)
+			_add_slider(vbox, "Amount", 0.0, 5.0, 0.05, mod.params.y, func(v: float):
+				mod.params.y = v; filters_changed.emit()
+			)
+			_add_slider(vbox, "Threshold", 0.0, 1.0, 0.01, mod.params.z, func(v: float):
+				mod.params.z = v; filters_changed.emit()
+			)
 
 	return card
 
@@ -155,7 +166,7 @@ func _add_slider(parent: VBoxContainer, label_text: String, min_v: float, max_v:
 
 	var lbl := Label.new()
 	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(64, 0)
+	lbl.custom_minimum_size = Vector2(68, 0)
 	row.add_child(lbl)
 
 	var slider := HSlider.new()

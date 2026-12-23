@@ -218,14 +218,19 @@ static func export_atlas_png(
 		var y0 := maxi(0, p.bbox.position.y)
 		var x1 := mini(atlas_w, p.bbox.end.x)
 		var y1 := mini(atlas_h, p.bbox.end.y)
+		var bw := x1 - x0
+		var bh := y1 - y0
+		if bw <= 0 or bh <= 0:
+			continue
 		var H := p.inv_h
-		var sample_buf := PackedByteArray()
-		sample_buf.resize(4)
+		var piece_b := PackedByteArray()
+		piece_b.resize(bw * bh * 4)
 
-		for y in range(y0, y1):
-			var wy := y + 0.5
-			for x in range(x0, x1):
-				var wx := x + 0.5
+		for ly in bh:
+			var wy := (y0 + ly) + 0.5
+			var row_off := ly * bw
+			for lx in bw:
+				var wx := (x0 + lx) + 0.5
 				var w := H[6] * wx + H[7] * wy + H[8]
 				if absf(w) < 1e-9:
 					continue
@@ -235,21 +240,26 @@ static func export_atlas_png(
 					continue
 				if p.flip_h: u = 1.0 - u
 				if p.flip_v: v = 1.0 - v
-				sample_bytes(p_bytes, pw, ph, u * pw, v * ph, use_nearest, sample_buf, 0)
-				if sample_buf[3] == 0:
-					continue
+				var pi := (row_off + lx) * 4
+				sample_bytes(p_bytes, pw, ph, u * pw, v * ph, use_nearest, piece_b, pi)
 
-				# Apply non-destructive piece + global filters identically to GPU shader
-				var col := Color(sample_buf[0] / 255.0, sample_buf[1] / 255.0, sample_buf[2] / 255.0, sample_buf[3] / 255.0)
-				col = FilterStack.apply_to_color(col, x, y, p.filters, global_filters)
-				var sr := clampi(int(round(col.r * 255.0)), 0, 255)
-				var sg := clampi(int(round(col.g * 255.0)), 0, 255)
-				var sb := clampi(int(round(col.b * 255.0)), 0, 255)
-				var sa_byte := clampi(int(round(col.a * 255.0)), 0, 255)
+		# Apply piece-level filters (including spatial filters like Unsharp Mask)
+		FilterStack.apply_to_buffer(piece_b, bw, bh, x0, y0, p.filters)
+
+		# Alpha-composite piece onto atlas buffer
+		for ly in bh:
+			var ay := y0 + ly
+			var p_row := ly * bw
+			var a_row := ay * atlas_w
+			for lx in bw:
+				var pi := (p_row + lx) * 4
+				var sa_byte := piece_b[pi + 3]
 				if sa_byte == 0:
 					continue
-
-				var di := (y * atlas_w + x) * 4
+				var sr := piece_b[pi]
+				var sg := piece_b[pi + 1]
+				var sb := piece_b[pi + 2]
+				var di := (a_row + x0 + lx) * 4
 				if sa_byte == 255 or out_b[di + 3] == 0:
 					out_b[di] = sr; out_b[di + 1] = sg; out_b[di + 2] = sb; out_b[di + 3] = sa_byte
 				else:
@@ -260,6 +270,9 @@ static func export_atlas_png(
 					out_b[di + 1] = clampi(int(round((sg * sa + out_b[di + 1] * da * (1.0 - sa)) / oa)), 0, 255)
 					out_b[di + 2] = clampi(int(round((sb * sa + out_b[di + 2] * da * (1.0 - sa)) / oa)), 0, 255)
 					out_b[di + 3] = clampi(int(round(oa * 255.0)), 0, 255)
+
+	# Apply global atlas-level filters across the composited atlas
+	FilterStack.apply_to_buffer(out_b, atlas_w, atlas_h, 0, 0, global_filters)
 
 	var out_img := Image.create_from_data(atlas_w, atlas_h, false, Image.FORMAT_RGBA8, out_b)
 	return out_img.save_png(out_path) == OK

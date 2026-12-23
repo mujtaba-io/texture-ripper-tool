@@ -108,3 +108,45 @@ class AtlasPiece:
 			img.get_width(),
 			img.get_height()
 		)
+
+	func to_dict(image_entry: String) -> Dictionary:
+		var corner_arr: Array = []
+		for i in mini(4, corners.size()):
+			corner_arr.append([corners[i].x, corners[i].y])
+		return {
+			"id": id,
+			"label": label,
+			"image": image_entry,
+			"corners": corner_arr,
+			"flip_h": flip_h,
+			"flip_v": flip_v,
+			"filters": filters.to_array() if filters != null else []
+		}
+
+	static func from_dict(d: Dictionary, p_img: Image) -> AtlasPiece:
+		var p := AtlasPiece.new()
+		p.id = int(d.get("id", 0))
+		p.label = str(d.get("label", "piece_%d" % p.id))
+		p.img = p_img
+		p.tex = ImageTexture.create_from_image(p_img)
+		p.flip_h = bool(d.get("flip_h", false))
+		p.flip_v = bool(d.get("flip_v", false))
+
+		var raw_filters = d.get("filters", [])
+		if raw_filters is Array:
+			p.filters = FilterStack.from_array(raw_filters)
+		else:
+			p.filters = FilterStack.new()
+
+		var raw_corners = d.get("corners", [])
+		var parsed_corners := PackedVector2Array()
+		if raw_corners is Array and raw_corners.size() == 4:
+			for c in raw_corners:
+				if c is Array and c.size() >= 2:
+					parsed_corners.append(Vector2(float(c[0]), float(c[1])))
+		if parsed_corners.size() == 4:
+			p.corners = parsed_corners
+			p.update_cache()
+		else:
+			p.init_rect(0.0, 0.0, p_img.get_width(), p_img.get_height())
+		return p
